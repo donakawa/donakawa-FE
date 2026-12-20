@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/api/client";
 import { ENDPOINTS } from "@/api/endpoints";
-import { tokenStorage } from "@/api/tokenStorage";
+import { tokenStorage, type AuthTokens } from "@/api/tokenStorage";
 import type { ApiSuccess } from "@/api/types";
 
 export type AuthProvider = "email" | "google" | "kakao";
@@ -19,7 +19,8 @@ export type User = {
 };
 
 export type LoginRequest = { email: string; password: string };
-export type LoginResponse = Pick<User, "id" | "email" | "nickname">;
+// 서버가 토큰을 body로 내려줌 (쿠키는 내려주지 않음)
+export type LoginResponse = Pick<User, "id" | "email" | "nickname"> & Partial<AuthTokens>;
 
 export type RegisterRequest = {
   email: string;
@@ -137,10 +138,14 @@ export const useMe = (options?: { enabled?: boolean }) =>
 export const useLogin = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    // 이전 소셜 로그인 토큰이 남아 있으면 이메일 로그인 쿠키보다 우선 적용되므로 제거
     mutationFn: async (body: LoginRequest) => {
+      // 이전 계정의 토큰이 남아 있지 않도록 먼저 제거
       await tokenStorage.clear();
-      return authApi.login(body);
+      const data = await authApi.login(body);
+      if (data.accessToken) {
+        await tokenStorage.setTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+      }
+      return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
   });

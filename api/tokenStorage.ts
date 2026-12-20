@@ -27,7 +27,7 @@ export type AuthTokens = {
 // 모든 API 요청이 읽는 값이라 SecureStore를 매번 읽지 않도록 메모리에 보관 (undefined: 아직 안 읽음)
 let cachedAccessToken: string | null | undefined;
 
-// 소셜 로그인 토큰 저장소. 이메일 로그인은 쿠키를 사용하므로 저장하지 않음
+// 이메일·소셜 로그인 토큰 저장소
 export const tokenStorage = {
   async getAccessToken() {
     if (cachedAccessToken === undefined) {
