@@ -5,6 +5,7 @@ import {
   useTournamentRound,
 } from "@/api/tournaments";
 import { getApiErrorMessage } from "@/api/types";
+import { useWishItems } from "@/api/wishlist";
 import ChoiceButton from "@/components/buyOrNot/ChoiceButton";
 import SpeechBubble from "@/components/common/SpeechBubble";
 import TournamentMenu from "@/components/wish/TournamentMenu";
@@ -13,7 +14,7 @@ import WishFlowTopBar from "@/components/wish/WishFlowTopBar";
 import WishItemCard from "@/components/wish/WishItemCard";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +24,14 @@ import {
   Text,
   View,
 } from "react-native";
+
+const ROUND_QUESTION = "둘 중에 더 갖고 싶은 위시템은?";
+
+// 전체 라운드 수로 현재 몇 강인지 계산 (예: 3라운드 중 1라운드 = 8강)
+const toRoundLabel = (round: number, totalRounds: number) => {
+  const remaining = 2 ** (totalRounds - round + 1);
+  return remaining === 2 ? "결승" : `${remaining}강`;
+};
 
 export default function TournamentPlayScreen() {
   const router = useRouter();
@@ -34,21 +43,49 @@ export default function TournamentPlayScreen() {
   const [finishedLocally, setFinishedLocally] = useState(false);
 
   const tournamentQuery = useTournament(id, { enabled: hasId });
-  const isFinished = finishedLocally || tournamentQuery.data?.status === "FINISHED";
+  const isFinished = finishedLocally || tournamentQuery.data?.isFinished === true;
 
   const roundQuery = useTournamentRound(id, {
-    enabled: hasId && tournamentQuery.data?.status === "IN_PROGRESS" && !finishedLocally,
+    enabled: hasId && tournamentQuery.data?.isFinished === false && !finishedLocally,
   });
   const resultQuery = useTournamentResult(id, { enabled: hasId && isFinished });
   const selectItem = useSelectTournamentItem();
 
   const round = roundQuery.data;
-  const winner = resultQuery.data?.item;
+  const winner = resultQuery.data?.winner;
 
-  const handleSelect = (tournamentItemId: number) => {
+  // TODO: 결과에 위시 아이템 id가 없어(토너먼트 아이템 id만 옴) 위시 목록에서 같은 아이템을 찾아 연결
+  const wishItemsQuery = useWishItems({ status: "WISHLISTED" }, { enabled: !!winner });
+  const winnerWishItem = useMemo(
+    () =>
+      winner
+        ? wishItemsQuery.data?.pages
+            .flatMap((page) => page.wishitems)
+            .find(
+              (item) =>
+                item.type === winner.type &&
+                item.name === winner.name &&
+                item.price === winner.price,
+            )
+        : undefined,
+    [winner, wishItemsQuery.data],
+  );
+
+  const goToWinnerItem = () => {
+    if (!winnerWishItem) {
+      Alert.alert("위시템을 찾을 수 없어요", "이미 구매했거나 삭제된 위시템일 수 있어요.");
+      return;
+    }
+    router.push({
+      pathname: "/wish/item",
+      params: { id: winnerWishItem.id, type: winnerWishItem.type },
+    });
+  };
+
+  const handleSelect = (selectedItemId: number) => {
     if (selectItem.isPending) return;
     selectItem.mutate(
-      { id, tournamentItemId },
+      { id, selectedItemId },
       {
         onSuccess: ({ isFinished: done }) => {
           if (done) setFinishedLocally(true);
@@ -74,7 +111,13 @@ export default function TournamentPlayScreen() {
       <View style={styles.mainPanel}>
         <WishFlowTitleBanner
           title="토너먼트"
-          subtitle={isFinished ? "당신의 최종선택은?" : round ? `${round.round}강` : undefined}
+          subtitle={
+            isFinished
+              ? "당신의 최종선택은?"
+              : round
+                ? toRoundLabel(round.round, round.totalRounds)
+                : undefined
+          }
           topRadius
         />
 
@@ -101,24 +144,14 @@ export default function TournamentPlayScreen() {
                   name={winner.name}
                   price={winner.price}
                   image={winner.imageUrl ?? undefined}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/wish/item",
-                      params: { id: String(winner.wishItemId), type: winner.type },
-                    })
-                  }
+                  onPress={goToWinnerItem}
                 />
               </View>
 
               <View style={styles.buttonArea}>
                 <ChoiceButton
                   text="위시템 보러 가기"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/wish/item",
-                      params: { id: String(winner.wishItemId), type: winner.type },
-                    })
-                  }
+                  onPress={goToWinnerItem}
                 />
                 <ChoiceButton
                   text="새 토너먼트 하기"
@@ -129,20 +162,20 @@ export default function TournamentPlayScreen() {
           ) : round ? (
             <View style={styles.matchArea}>
               <Text style={styles.progressText}>
-                {round.matchNumber} / {round.totalMatches}
+                {round.matchIndex + 1} / {round.matchesInRound}
               </Text>
 
-              <SpeechBubble text={round.question} />
+              <SpeechBubble text={ROUND_QUESTION} />
 
               <View style={styles.matchRow}>
-                {round.items.map((item, index) => (
-                  <View key={item.tournamentItemId} style={styles.matchSlot}>
+                {[round.leftItem, round.rightItem].map((item, index) => (
+                  <View key={item.id} style={styles.matchSlot}>
                     {index === 1 && <Text style={styles.vsText}>VS</Text>}
                     <WishItemCard
                       name={item.name}
                       price={item.price}
                       image={item.imageUrl ?? undefined}
-                      onPress={() => handleSelect(item.tournamentItemId)}
+                      onPress={() => handleSelect(item.id)}
                     />
                   </View>
                 ))}

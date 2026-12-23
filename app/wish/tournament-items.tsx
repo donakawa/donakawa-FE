@@ -70,11 +70,8 @@ export default function TournamentItemsScreen() {
     createTournament.mutate(
       {
         title: createDefaultTournamentTitle(),
-        // TODO: 위시 API의 id는 string, 토너먼트 API의 wishItemId는 number라 변환 (API 타입 통일 필요)
-        wishItems: [...selected.values()].map((item) => ({
-          wishItemId: Number(item.id),
-          type: item.type,
-        })),
+        // 위시 API의 id는 string, 토너먼트 API의 id는 number라 변환
+        items: [...selected.values()].map((item) => ({ id: Number(item.id), type: item.type })),
       },
       {
         onSuccess: ({ id }) =>

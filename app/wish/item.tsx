@@ -39,6 +39,8 @@ const isWishItemType = (value?: string): value is WishItemType =>
 
 // TODO: 구매 시간대(MORNING/EVENING/NIGHT)를 고르는 UI가 없어 현재 시각 기준으로 임시 지정
 // (시간대 경계도 명세에 없어 12시/18시 기준으로 가정, 디자인/백엔드 확인 필요)
+const DEFAULT_PURCHASE_REASON = "위시템 구매";
+
 const getCurrentTimeSlot = (): PurchaseTimeSlot => {
   const hour = new Date().getHours();
   if (hour < 12) return "MORNING";
@@ -104,13 +106,14 @@ export default function WishItemDetailScreen() {
     setPurchaseModalVisible(false);
     if (!id) return;
     // TODO: 구매 API에 가격 필드가 없어 모달에서 수정한 가격은 완료 모달 표시에만 사용됨
-    // TODO: 구매 이유(reasonId/reason) 입력 UI가 없어 생략 (명세상 필수라면 백엔드 확인 필요)
+    // 서버는 구매 이유가 필수인데 입력 UI가 없어 위시로 담은 이유를 대신 보냄
     buyItem.mutate(
       {
         itemId: id,
         type: itemType,
         date: format(start, "yyyy-MM-dd"),
         purchasedAt: getCurrentTimeSlot(),
+        reason: item?.reason?.trim() || DEFAULT_PURCHASE_REASON,
       },
       {
         onSuccess: () => {
