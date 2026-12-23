@@ -1,8 +1,6 @@
 import { type ComponentRef, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -11,6 +9,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 
 const MAX_LENGTH = 8;
 
@@ -26,6 +26,7 @@ export default function WishCreateFolderModal({
   onCreate,
 }: WishCreateFolderModalProps) {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const [name, setName] = useState("");
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -50,16 +51,17 @@ export default function WishCreateFolderModal({
       transparent
       animationType="slide"
       onRequestClose={handleClose}
+      statusBarTranslucent
+      navigationBarTranslucent
       onShow={() => {
         setTimeout(() => inputRef.current?.focus(), 50);
       }}
     >
-      <Pressable style={styles.backdrop} onPress={handleClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={0}
-        >
-          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom || 20 }]}>
+      <Pressable style={[styles.backdrop, { paddingBottom: keyboardHeight }]} onPress={handleClose}>
+        <View>
+          <Pressable
+            style={[styles.sheet, { paddingBottom: keyboardHeight ? 20 : insets.bottom || 20 }]}
+          >
             <View style={styles.header}>
               <TouchableOpacity onPress={handleClose} hitSlop={8}>
                 <Text style={styles.cancel}>취소</Text>
@@ -103,7 +105,7 @@ export default function WishCreateFolderModal({
               </View>
             </View>
           </Pressable>
-        </KeyboardAvoidingView>
+        </View>
       </Pressable>
     </Modal>
   );

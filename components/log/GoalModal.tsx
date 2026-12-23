@@ -9,6 +9,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 
 import EmptyCircleIcon from "@/assets/images/log/check_done.svg";
 import CheckedCircleIcon from "@/assets/images/log/check_none.svg";
@@ -56,11 +57,12 @@ export default function GoalModal({
   onSubmit,
 }: GoalModalProps) {
   const [isCarryOver, setIsCarryOver] = useState(true);
+  const keyboardHeight = useKeyboardHeight();
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, { paddingBottom: keyboardHeight }]}>
           <View style={styles.modal}>
             <View style={styles.header}>
               <Pressable onPress={onClose}>

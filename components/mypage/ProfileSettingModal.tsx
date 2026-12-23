@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   Text,
   TextInput,
@@ -12,6 +10,7 @@ import {
   View,
   type ImageSourcePropType,
 } from "react-native";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 
 import CameraIcon from "@/assets/images/mypage/images.svg";
 import { profileSettingModalStyles as styles } from "@/styles/mypage/Mypage.style";
@@ -40,6 +39,7 @@ export default function ProfileSettingModal({
   onSubmit,
 }: ProfileSettingModalProps) {
   const [step, setStep] = useState<ModalStep>("edit");
+  const keyboardHeight = useKeyboardHeight();
 
   useEffect(() => {
     if (visible) {
@@ -58,12 +58,10 @@ export default function ProfileSettingModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
+        <View style={[styles.overlay, { paddingBottom: keyboardHeight }]}>
+          <View>
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
               <View
                 style={[
@@ -186,7 +184,7 @@ export default function ProfileSettingModal({
                 )}
               </View>
             </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
+          </View>
         </View>
       </TouchableWithoutFeedback>
     </Modal>

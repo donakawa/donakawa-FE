@@ -91,8 +91,8 @@ export default function Attendance() {
     if (!canClaimReward) return;
 
     claimReward.mutate(undefined, {
-      onSuccess: ({ rewardCoin }) => {
-        setReceivedRewardPoints(rewardCoin);
+      onSuccess: ({ totalRewardCoin }) => {
+        setReceivedRewardPoints(totalRewardCoin);
         setShowRewardToast(true);
         setTimeout(() => setShowRewardToast(false), 1800);
       },
