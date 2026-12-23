@@ -145,6 +145,12 @@ export default function Hamkku() {
   }, [itemsByCategory, draftHamkku, character]);
 
   const activeItems = itemsByCategory[activeCategory];
+  const activeItemsQuery = {
+    skin: skinItems,
+    accessory: accessoryItems,
+    wall: wallItems,
+    floor: floorItems,
+  }[activeCategory];
 
   const handleSelectItem = (item: ShopItem) => {
     setDraftHamkku((prev) => ({ ...prev, [item.category]: item.itemId }));
@@ -402,7 +408,20 @@ export default function Hamkku() {
           </View>
 
           <ScrollView style={styles.itemList} showsVerticalScrollIndicator={false}>
-            <View style={styles.itemGrid}>{activeItems.map(renderItemCard)}</View>
+            {activeItemsQuery.isError ? (
+              <TouchableOpacity
+                style={styles.itemListMessage}
+                activeOpacity={0.8}
+                onPress={() => activeItemsQuery.refetch()}
+              >
+                <Text style={styles.itemListMessageText}>
+                  {getApiErrorMessage(activeItemsQuery.error, "아이템을 불러오지 못했어요.")}
+                </Text>
+                <Text style={styles.itemListMessageText}>눌러서 다시 시도</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.itemGrid}>{activeItems.map(renderItemCard)}</View>
+            )}
           </ScrollView>
 
           {selectedNeedsPurchase ? (
