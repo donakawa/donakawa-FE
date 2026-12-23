@@ -1,4 +1,9 @@
-import { useCreateWishFolder, useWishFolders, useWishItems } from "@/api/wishlist";
+import {
+  useCreateWishFolder,
+  useWishFolders,
+  useWishItems,
+  useWishPreviewImages,
+} from "@/api/wishlist";
 import { getApiError, getApiErrorMessage } from "@/api/types";
 import AddFolderButton from "@/components/common/AddFolderButton";
 import FolderCard from "@/components/common/FolderCard";
@@ -39,10 +44,7 @@ export default function WishScreen() {
 
   // TODO: 폴더 API는 미리보기 이미지를 내려주지 않아 일반 폴더는 빈 썸네일로 표시됨
   const allItemsQuery = useWishItems({ status: "WISHLISTED" });
-  const allFolderImages = (allItemsQuery.data?.pages[0]?.wishitems ?? [])
-    .map((item) => item.photoUrl)
-    .filter((url): url is string => !!url)
-    .slice(0, 4);
+  const allFolderImages = useWishPreviewImages(allItemsQuery.data?.pages);
 
   const createFolder = useCreateWishFolder();
 

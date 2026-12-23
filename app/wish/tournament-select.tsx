@@ -1,5 +1,11 @@
 import { TOURNAMENT_ALLOWED_SIZES } from "@/api/tournaments";
-import { useWishFolderItems, useWishFolders, useWishItems, type WishFolder } from "@/api/wishlist";
+import {
+  useWishFolderItems,
+  useWishFolders,
+  useWishItems,
+  useWishPreviewImages,
+  type WishFolder,
+} from "@/api/wishlist";
 import FolderCard from "@/components/common/FolderCard";
 import TournamentMenu from "@/components/wish/TournamentMenu";
 import WishFlowBottomBar from "@/components/wish/WishFlowBottomBar";
@@ -15,13 +21,6 @@ const MAX_SELECT = 16;
 const PREVIEW_TAKE = 4;
 const ALL_FOLDER_ID = "all";
 
-const toPreviewImages = (pages: { wishitems: { photoUrl: string | null }[] }[] = []) =>
-  pages
-    .flatMap((page) => page.wishitems)
-    .map((item) => item.photoUrl)
-    .filter((url): url is string => !!url)
-    .slice(0, PREVIEW_TAKE);
-
 function useAllWishFolders() {
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = useWishFolders();
 
@@ -34,10 +33,11 @@ function useAllWishFolders() {
 
 function AllFolderCard({ onPress }: { onPress: () => void }) {
   const { data } = useWishItems({ status: "WISHLISTED", take: PREVIEW_TAKE });
+  const previewImages = useWishPreviewImages(data?.pages, PREVIEW_TAKE);
   return (
     <FolderCard
       title="전체 위시리스트"
-      images={toPreviewImages(data?.pages)}
+      images={previewImages}
       onPress={onPress}
     />
   );
@@ -45,8 +45,9 @@ function AllFolderCard({ onPress }: { onPress: () => void }) {
 
 function WishFolderCard({ folder, onPress }: { folder: WishFolder; onPress: () => void }) {
   const { data } = useWishFolderItems(folder.id, PREVIEW_TAKE);
+  const previewImages = useWishPreviewImages(data?.pages, PREVIEW_TAKE);
   return (
-    <FolderCard title={folder.name} images={toPreviewImages(data?.pages)} onPress={onPress} />
+    <FolderCard title={folder.name} images={previewImages} onPress={onPress} />
   );
 }
 

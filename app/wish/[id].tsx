@@ -1,4 +1,10 @@
-import { useWishFolderItems, useWishItems, type WishItemSummary } from "@/api/wishlist";
+import {
+  toWishItemKey,
+  useWishFolderItems,
+  useWishItemImage,
+  useWishItems,
+  type WishItemSummary,
+} from "@/api/wishlist";
 import MenuDropdown from "@/components/common/MenuDropdown";
 import MoreButton from "@/components/common/MoreButton";
 import SortDropdown, { SortOption } from "@/components/common/SortDropdown";
@@ -32,6 +38,7 @@ export default function WishFolderDetailScreen() {
     enabled: !isAllFolder && !!id,
   });
   const itemsQuery = isAllFolder ? allItemsQuery : folderItemsQuery;
+  const getItemImage = useWishItemImage();
   const [addMenuVisible, setAddMenuVisible] = useState(false);
   const [currentTitle, setCurrentTitle] = useState(title ?? "위시 폴더");
   const [draftTitle, setDraftTitle] = useState(title ?? "위시 폴더");
@@ -69,7 +76,7 @@ export default function WishFolderDetailScreen() {
           : products;
     return [
       { kind: "add", id: "add" },
-      ...sorted.map((item) => ({ kind: "product" as const, id: item.id, item })),
+      ...sorted.map((item) => ({ kind: "product" as const, id: toWishItemKey(item), item })),
     ];
   }, [itemsQuery.data, sort]);
 
@@ -109,7 +116,7 @@ export default function WishFolderDetailScreen() {
       <WishItemCard
         name={product.name}
         price={product.price}
-        image={product.photoUrl ?? undefined}
+        image={getItemImage(product)}
         onPress={() =>
           router.push({
             pathname: "/wish/item",

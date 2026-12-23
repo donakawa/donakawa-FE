@@ -58,6 +58,8 @@ export const ENDPOINTS = {
   wishlist: {
     items: "/wishlist/items",
     item: (itemId: Id) => `/wishlist/items/${itemId}`,
+    itemImage: (itemId: Id) => `/wishlist/items/${itemId}/image`,
+    itemsFromCache: "/wishlist/items/from-cache",
     itemReason: (itemId: Id) => `/wishlist/items/${itemId}/reason`,
     itemFolder: (itemId: Id) => `/wishlist/items/${itemId}/folder`,
     itemBuy: (itemId: Id) => `/wishlist/items/${itemId}/buy`,

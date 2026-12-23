@@ -1,7 +1,9 @@
 import { useCreateChat } from "@/api/chats";
 import { getApiErrorMessage } from "@/api/types";
 import {
+  toWishItemKey,
   useWishFolderItems,
+  useWishItemImage,
   useWishItems,
   type WishItemSummary,
 } from "@/api/wishlist";
@@ -17,8 +19,6 @@ import { Alert, FlatList, StyleSheet, View } from "react-native";
 const ALL_FOLDER_ID = "all";
 const PAGE_TAKE = 10;
 
-const toItemKey = (item: WishItemSummary) => `${item.type}-${item.id}`;
-
 export default function BuyOrNotItemsScreen() {
   const router = useRouter();
   const { folderId = ALL_FOLDER_ID } = useLocalSearchParams<{ folderId?: string }>();
@@ -33,6 +33,7 @@ export default function BuyOrNotItemsScreen() {
   });
   const itemsQuery = isAllFolder ? allItemsQuery : folderItemsQuery;
   const items = itemsQuery.data?.pages.flatMap((page) => page.wishitems) ?? [];
+  const getItemImage = useWishItemImage();
 
   const [selected, setSelected] = useState<WishItemSummary | null>(null);
   const createChat = useCreateChat();
@@ -41,7 +42,7 @@ export default function BuyOrNotItemsScreen() {
 
   const selectItem = (item: WishItemSummary) => {
     setSelected((prev) =>
-      prev && toItemKey(prev) === toItemKey(item) ? null : item,
+      prev && toWishItemKey(prev) === toWishItemKey(item) ? null : item,
     );
   };
 
@@ -71,7 +72,7 @@ export default function BuyOrNotItemsScreen() {
 
       <FlatList
         data={items}
-        keyExtractor={toItemKey}
+        keyExtractor={toWishItemKey}
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
@@ -87,9 +88,9 @@ export default function BuyOrNotItemsScreen() {
             <WishItemCard
               name={item.name}
               price={item.price}
-              image={item.photoUrl ?? undefined}
+              image={getItemImage(item)}
               selectable
-              selected={selected !== null && toItemKey(selected) === toItemKey(item)}
+              selected={selected !== null && toWishItemKey(selected) === toWishItemKey(item)}
               onPress={() => selectItem(item)}
             />
           </View>
