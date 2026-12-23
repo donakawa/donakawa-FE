@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.donakawaFE",
+      "bundleIdentifier": "com.donakawa.donakawa",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.donakawaFE",
+      "package": "com.donakawa.donakawa",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
