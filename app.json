@@ -54,7 +54,8 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withR8AfterNativeBuild"
     ],
     "experiments": {
       "typedRoutes": true,
