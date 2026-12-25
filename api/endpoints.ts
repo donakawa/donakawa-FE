@@ -16,6 +16,8 @@ export const ENDPOINTS = {
     oauthToken: "/auth/oauth/token",
     googleReauth: "/auth/google/reauth",
     kakaoReauth: "/auth/kakao/reauth",
+    appleLogin: "/auth/apple/login",
+    appleReauth: "/auth/apple/reauth",
     me: "/auth/me",
     nicknameDuplicate: "/auth/nickname/duplicate",
     nickname: "/auth/profile/nickname",

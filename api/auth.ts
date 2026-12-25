@@ -5,7 +5,7 @@ import { ENDPOINTS } from "@/api/endpoints";
 import { tokenStorage, type AuthTokens } from "@/api/tokenStorage";
 import type { ApiSuccess } from "@/api/types";
 
-export type AuthProvider = "email" | "google" | "kakao";
+export type AuthProvider = "email" | "google" | "kakao" | "apple";
 export type EmailCodeType = "REGISTER" | "RESET_PASSWORD";
 export type VerifyPasswordType = "DELETE_ACCOUNT" | "CHANGE_PASSWORD";
 
