@@ -7,10 +7,12 @@ import {
   useWishItems,
   type WishItemSummary,
 } from "@/api/wishlist";
+import AiConsentModal from "@/components/buyOrNot/AiConsentModal";
 import WishFlowBottomBar from "@/components/wish/WishFlowBottomBar";
 import WishFlowTitleBanner from "@/components/wish/WishFlowTitleBanner";
 import WishFlowTopBar from "@/components/wish/WishFlowTopBar";
 import WishItemCard from "@/components/wish/WishItemCard";
+import { useAiConsent } from "@/hooks/useAiConsent";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -37,6 +39,8 @@ export default function BuyOrNotItemsScreen() {
 
   const [selected, setSelected] = useState<WishItemSummary | null>(null);
   const createChat = useCreateChat();
+  const aiConsent = useAiConsent();
+  const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
 
   const canConfirm = selected !== null && !createChat.isPending;
 
@@ -46,7 +50,7 @@ export default function BuyOrNotItemsScreen() {
     );
   };
 
-  const handleConfirm = () => {
+  const startChat = () => {
     if (!selected) return;
     createChat.mutate(
       // TODO: 위시 API의 id는 string, 채팅 API의 wishItemId는 number라 변환 (API 타입 통일 필요)
@@ -60,6 +64,22 @@ export default function BuyOrNotItemsScreen() {
         onError: (error) => Alert.alert("살말추천 시작 실패", getApiErrorMessage(error)),
       },
     );
+  };
+
+  // 외부 AI로 정보가 전송되기 전에 동의 여부 확인
+  const handleConfirm = () => {
+    if (!selected) return;
+    if (!aiConsent.hasAgreed) {
+      setIsConsentModalVisible(true);
+      return;
+    }
+    startChat();
+  };
+
+  const handleAgree = async () => {
+    setIsConsentModalVisible(false);
+    await aiConsent.agree();
+    startChat();
   };
 
   return (
@@ -98,6 +118,12 @@ export default function BuyOrNotItemsScreen() {
       />
 
       <WishFlowBottomBar canConfirm={canConfirm} onConfirm={handleConfirm} />
+
+      <AiConsentModal
+        visible={isConsentModalVisible}
+        onCancel={() => setIsConsentModalVisible(false)}
+        onAgree={handleAgree}
+      />
     </View>
   );
 }

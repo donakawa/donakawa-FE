@@ -2,17 +2,24 @@ import { useUpdateGoal } from "@/api/auth";
 import { getApiErrorMessage } from "@/api/types";
 import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
+import TermsAgreement, {
+  EMPTY_TERMS_AGREEMENT,
+  isTermsAgreed,
+} from "@/components/auth/TermsAgreement";
 import { signupStyles as styles } from "@/styles/auth/Auth.style";
+import { termsAgreementStyles } from "@/styles/auth/TermsAgreement.style";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 const MAX_GOAL_LENGTH = 10;
 
-// 소셜 로그인 신규 가입 직후 목표 설정. 목표는 선택 사항이라 건너뛸 수 있음
+// 소셜 로그인 신규 가입 직후 약관 동의 및 목표 설정. 목표는 선택 사항이라 건너뛸 수 있음
 export default function SocialGoal() {
   const [goal, setGoal] = useState("");
+  const [terms, setTerms] = useState(EMPTY_TERMS_AGREEMENT);
   const updateGoal = useUpdateGoal();
+  const canSubmit = isTermsAgreed(terms) && !updateGoal.isPending;
 
   const trimmedGoal = goal.trim();
   const goHome = () => router.replace("/(tabs)");
@@ -36,11 +43,13 @@ export default function SocialGoal() {
             onChangeText={(text) => setGoal(text.slice(0, MAX_GOAL_LENGTH))}
           />
 
-          <View style={styles.buttonSpace}>
+          <TermsAgreement value={terms} onChange={setTerms} />
+
+          <View style={termsAgreementStyles.buttonSpace}>
             <AuthButton
               title={trimmedGoal ? "확인" : "건너뛰기"}
-              onPress={trimmedGoal ? handleSubmit : goHome}
-              variant={updateGoal.isPending ? "disabled" : "primary"}
+              onPress={canSubmit ? (trimmedGoal ? handleSubmit : goHome) : undefined}
+              variant={canSubmit ? "primary" : "disabled"}
             />
           </View>
         </View>
