@@ -8,8 +8,13 @@ import {
 import { getApiError, getApiErrorMessage } from "@/api/types";
 import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
+import TermsAgreement, {
+  EMPTY_TERMS_AGREEMENT,
+  isTermsAgreed,
+} from "@/components/auth/TermsAgreement";
 import Header from "@/components/common/Header";
 import { signupStyles as styles } from "@/styles/auth/Auth.style";
+import { termsAgreementStyles } from "@/styles/auth/TermsAgreement.style";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
@@ -27,6 +32,7 @@ const EMPTY_CODE = ["", "", "", "", "", ""];
 export default function Signup() {
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
+  const [terms, setTerms] = useState(EMPTY_TERMS_AGREEMENT);
   const [code, setCode] = useState(EMPTY_CODE);
   const [password, setPassword] = useState("");
   const [passwordCheck, setPasswordCheck] = useState("");
@@ -53,6 +59,8 @@ export default function Signup() {
   const register = useRegister();
   const login = useLogin();
   const isSubmitting = register.isPending || login.isPending;
+
+  const canSendCode = email.trim().length > 0 && isTermsAgreed(terms);
 
   const codeRefs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
 
@@ -203,11 +211,13 @@ export default function Signup() {
 
             {emailError && <Text style={styles.errorText}>{emailError}</Text>}
 
-            <View style={styles.buttonSpace}>
+            <TermsAgreement value={terms} onChange={setTerms} />
+
+            <View style={termsAgreementStyles.buttonSpace}>
               <AuthButton
                 title="인증번호 발송"
-                variant={email.trim() && !sendEmailCode.isPending ? "primary" : "disabled"}
-                onPress={email.trim() ? handleSendCode : undefined}
+                variant={canSendCode && !sendEmailCode.isPending ? "primary" : "disabled"}
+                onPress={canSendCode ? handleSendCode : undefined}
               />
             </View>
           </View>
