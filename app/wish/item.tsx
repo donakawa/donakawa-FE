@@ -41,6 +41,8 @@ const isWishItemType = (value?: string): value is WishItemType =>
 // TODO: 구매 시간대(MORNING/EVENING/NIGHT)를 고르는 UI가 없어 현재 시각 기준으로 임시 지정
 // (시간대 경계도 명세에 없어 12시/18시 기준으로 가정, 디자인/백엔드 확인 필요)
 const DEFAULT_PURCHASE_REASON = "위시템 구매";
+// 서버의 구매 이유 컬럼이 10자까지만 저장돼 더 길면 500 에러가 남 (백엔드 수정 전 임시 대응)
+const MAX_PURCHASE_REASON_LENGTH = 10;
 
 const getCurrentTimeSlot = (): PurchaseTimeSlot => {
   const hour = new Date().getHours();
@@ -119,7 +121,7 @@ export default function WishItemDetailScreen() {
         type: itemType,
         date: format(start, "yyyy-MM-dd"),
         purchasedAt: getCurrentTimeSlot(),
-        reason: item?.reason?.trim() || DEFAULT_PURCHASE_REASON,
+        reason: (item?.reason?.trim() || DEFAULT_PURCHASE_REASON).slice(0, MAX_PURCHASE_REASON_LENGTH),
       },
       {
         onSuccess: () => {
