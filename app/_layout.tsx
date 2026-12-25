@@ -3,6 +3,7 @@ import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Redirect, Stack, usePathname, useRouter } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -12,10 +13,13 @@ import { ONBOARDING_STORAGE_KEY } from "@/constants/onboarding";
 
 type OnboardingState = "loading" | "seen" | "unseen";
 
+// 폰트·온보딩 여부를 불러오는 동안 빈 화면 대신 스플래시(배경색)를 유지
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function Layout() {
   const pathname = usePathname();
   const isWishItemPage = pathname === "/wish/item";
-  const [loaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Galmuri9: require("@/assets/fonts/Galmuri9.ttf"),
     Galmuri: require("@/assets/fonts/Galmuri11.ttf"),
     GalmuriBold: require("@/assets/fonts/Galmuri11-Bold.ttf"),
@@ -31,7 +35,13 @@ export default function Layout() {
     WantedSansSemiBold: require("@/assets/fonts/WantedSans-SemiBold.otf"),
   });
 
+  const loaded = fontsLoaded || fontError !== null;
   const [onboardingState, setOnboardingState] = useState<OnboardingState>("loading");
+  const isReady = loaded && onboardingState !== "loading";
+
+  useEffect(() => {
+    if (isReady) SplashScreen.hideAsync().catch(() => {});
+  }, [isReady]);
 
   useEffect(() => {
     AsyncStorage.getItem(ONBOARDING_STORAGE_KEY)
@@ -48,7 +58,7 @@ export default function Layout() {
     return () => setOnAuthExpired(null);
   }, [router]);
 
-  if (!loaded || onboardingState === "loading") return null;
+  if (!isReady) return null;
   if (onboardingState === "unseen" && pathname !== "/onboarding") {
     return <Redirect href="/onboarding" />;
   }
