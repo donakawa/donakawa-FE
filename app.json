@@ -14,7 +14,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "ko",
-        "CFBundleLocalizations": ["ko"]
+        "CFBundleLocalizations": [
+          "ko"
+        ]
       }
     },
     "android": {
@@ -24,8 +26,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.donakawa.donakawa",
+      "googleServicesFile": "./google-services.json",
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "com.google.android.gms.permission.AD_ID"
       ]
     },
     "web": {
@@ -54,7 +58,8 @@
       "expo-font",
       "expo-secure-store",
       "expo-apple-authentication",
-      "./plugins/withR8AfterNativeBuild"
+      "./plugins/withR8AfterNativeBuild",
+      "./plugins/withFirebaseAndroid"
     ],
     "experiments": {
       "typedRoutes": true,

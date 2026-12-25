@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "614826363409",
+    "project_id": "donakawa-2f6cd",
+    "storage_bucket": "donakawa-2f6cd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:614826363409:android:2400834042ef5a70c0bfb0",
+        "android_client_info": {
+          "package_name": "com.donakawa.donakawa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgU1xqJ7p2xotW7fC0TznmiBtCD6MYdPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

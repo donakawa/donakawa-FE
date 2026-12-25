@@ -14,6 +14,7 @@ import ReceiptCard from "@/components/log/ReceiptCard";
 
 import FlagIcon from "@/assets/images/log/flag.svg";
 import StopIcon from "@/assets/images/log/stop.svg";
+import { analytics } from "@/utils/analytics";
 
 const formatYearMonth = (date: string | null) => {
   if (!date) return "-";
@@ -83,6 +84,7 @@ export default function LogPage() {
       },
       {
         onSuccess: () => {
+          analytics.logEvent("set_saving_goal", { goal_amount: moneyGoal });
           setGoalModalVisible(false);
           setGoalName("");
           setAmount("");

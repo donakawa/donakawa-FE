@@ -30,6 +30,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { analytics } from "@/utils/analytics";
 
 const MAX_MEMO = 30;
 const WISH_ITEM_IMAGE = require("@/assets/images/wish/wishItem.png");
@@ -56,7 +57,7 @@ type PurchaseRecord = {
 export default function WishItemDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id, type } = useLocalSearchParams<{ id: string; type: string }>();
+  const { id, type, from } = useLocalSearchParams<{ id: string; type: string; from?: string }>();
   const itemType: WishItemType = isWishItemType(type) ? type : "MANUAL";
   const { data: item, isLoading, isError } = useWishItem(id ?? "", itemType, {
     enabled: !!id && isWishItemType(type),
@@ -81,7 +82,12 @@ export default function WishItemDetailScreen() {
     dropItem.mutate(
       { itemId: id, type: itemType },
       {
-        onSuccess: () => router.back(),
+        onSuccess: () => {
+          analytics.logEvent("cancel_spending", {
+            source: from === "tournament" ? "토너먼트" : "위시상세",
+          });
+          router.back();
+        },
         onError: (error) => Alert.alert("구매 포기 실패", getApiErrorMessage(error)),
       },
     );

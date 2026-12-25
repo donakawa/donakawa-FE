@@ -31,6 +31,7 @@ import PaymentIcon from "@/assets/images/mypage/payment.svg";
 import ShoppingBagIcon from "@/assets/images/mypage/shopping-bag.svg";
 import UpdateIcon from "@/assets/images/mypage/update-rounded.svg";
 import WalletIcon from "@/assets/images/mypage/wallet.svg";
+import { analytics } from "@/utils/analytics";
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 type Strategy = "asset" | "balance" | "free";
@@ -232,7 +233,10 @@ export default function BudgetSettings() {
 
     const save = savedBudget ? resetBudget : createBudget;
     save.mutate(body, {
-      onSuccess: () => router.back(),
+      onSuccess: () => {
+        analytics.logEvent("set_monthly_budget", { budget_amount: body.shoppingBudget });
+        router.back();
+      },
       onError: (error) => Alert.alert("저장 실패", getApiErrorMessage(error)),
     });
   };

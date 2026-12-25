@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { setOnAuthExpired } from "@/api/client";
 import { queryClient } from "@/api/queryClient";
 import { ONBOARDING_STORAGE_KEY } from "@/constants/onboarding";
+import { analytics } from "@/utils/analytics";
 
 type OnboardingState = "loading" | "seen" | "unseen";
 
@@ -51,6 +52,10 @@ export default function Layout() {
         setOnboardingState("seen");
       });
   }, []);
+
+  useEffect(() => {
+    if (pathname) analytics.logScreenView(pathname);
+  }, [pathname]);
 
   const router = useRouter();
   useEffect(() => {

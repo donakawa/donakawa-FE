@@ -24,6 +24,7 @@ export default function BuyOrNotPage() {
   const { chatId: chatIdParam, wishItemId = "", type = "AUTO" } =
     useLocalSearchParams<BuyOrNotParams>();
   const chatId = Number(chatIdParam);
+  const { data: wishItem } = useWishItem(wishItemId, type, { enabled: !!wishItemId });
 
   const {
     phase,
@@ -34,9 +35,7 @@ export default function BuyOrNotPage() {
     bubbleMessage,
     selectOption,
     goNext,
-  } = useBuyOrNotFlow(chatId);
-
-  const { data: wishItem } = useWishItem(wishItemId, type, { enabled: !!wishItemId });
+  } = useBuyOrNotFlow(chatId, wishItem?.price);
   const { data: chats } = useChats();
   const deleteChat = useDeleteChat();
 

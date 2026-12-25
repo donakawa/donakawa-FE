@@ -24,6 +24,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { analytics } from "@/utils/analytics";
 
 const ROUND_QUESTION = "둘 중에 더 갖고 싶은 위시템은?";
 
@@ -78,17 +79,31 @@ export default function TournamentPlayScreen() {
     }
     router.push({
       pathname: "/wish/item",
-      params: { id: winnerWishItem.id, type: winnerWishItem.type },
+      params: { id: winnerWishItem.id, type: winnerWishItem.type, from: "tournament" },
     });
   };
 
   const handleSelect = (selectedItemId: number) => {
-    if (selectItem.isPending) return;
+    if (selectItem.isPending || !round) return;
+    const droppedItem = [round.leftItem, round.rightItem].find((item) => item.id !== selectedItemId);
     selectItem.mutate(
       { id, selectedItemId },
       {
         onSuccess: ({ isFinished: done }) => {
-          if (done) setFinishedLocally(true);
+          if (droppedItem) {
+            analytics.logEvent("tournament_drop_item", {
+              item_name: droppedItem.name,
+              tournament_id: id,
+              round: round.round,
+            });
+          }
+          if (done) {
+            setFinishedLocally(true);
+            analytics.logEvent("tournament_complete", {
+              tournament_id: id,
+              total_items: tournamentQuery.data?.totalItems ?? 0,
+            });
+          }
         },
         onError: (error) => Alert.alert("선택 실패", getApiErrorMessage(error)),
       },
