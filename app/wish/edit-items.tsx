@@ -1,10 +1,12 @@
 import { getApiError, getApiErrorMessage } from "@/api/types";
 import {
+  toWishItemKey,
   useCreateWishFolder,
   useDeleteWishItem,
   useMoveWishFolder,
   useWishFolderItems,
   useWishFolders,
+  useWishItemImage,
   useWishItems,
 } from "@/api/wishlist";
 import ConfirmModal from "@/components/common/ConfirmModal";
@@ -30,6 +32,7 @@ export default function WishEditItemsScreen() {
     enabled: !isAllFolder,
   });
   const itemsQuery = isAllFolder ? allItemsQuery : folderItemsQuery;
+  const getItemImage = useWishItemImage();
   const items = useMemo(
     () => itemsQuery.data?.pages.flatMap((page) => page.wishitems) ?? [],
     [itemsQuery.data],
@@ -72,7 +75,7 @@ export default function WishEditItemsScreen() {
     }
   }, [moveFolders, selectedMoveFolderId]);
 
-  const selectedItems = () => items.filter((item) => selectedIds.has(item.id));
+  const selectedItems = () => items.filter((item) => selectedIds.has(toWishItemKey(item)));
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -173,7 +176,7 @@ export default function WishEditItemsScreen() {
 
       <FlatList
         data={items}
-        keyExtractor={(item) => item.id}
+        keyExtractor={toWishItemKey}
         numColumns={2}
         columnWrapperStyle={styles.row}
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
@@ -182,17 +185,17 @@ export default function WishEditItemsScreen() {
           { paddingBottom: 94 + (insets.bottom || 20) + 20 },
         ]}
         renderItem={({ item }) => {
-          const isSelected = selectedIds.has(item.id);
+          const isSelected = selectedIds.has(toWishItemKey(item));
           return (
             <View style={styles.cardWrap}>
               <WishItemCard
                 name={item.name}
                 price={item.price}
-                image={item.photoUrl ?? undefined}
+                image={getItemImage(item)}
               />
               <TouchableOpacity
                 style={styles.overlay}
-                onPress={() => toggleSelect(item.id)}
+                onPress={() => toggleSelect(toWishItemKey(item))}
                 activeOpacity={1}
               >
                 <View style={styles.checkbox}>

@@ -333,6 +333,11 @@ export const withdrawalStyles = StyleSheet.create({
     fontSize: 14,
     color: "#1F1F1F",
   },
+
+  appleButton: {
+    width: 317,
+    height: 48,
+  },
 });
 
 export const openSourceLicenseStyle = StyleSheet.create({

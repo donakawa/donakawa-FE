@@ -5,7 +5,9 @@ import {
 } from "@/api/tournaments";
 import { getApiErrorMessage } from "@/api/types";
 import {
+  toWishItemKey,
   useWishFolderItems,
+  useWishItemImage,
   useWishItems,
   type WishItemSummary,
 } from "@/api/wishlist";
@@ -22,8 +24,6 @@ import { Alert, FlatList, StyleSheet, View } from "react-native";
 const ALL_FOLDER_ID = "all";
 const PAGE_TAKE = 10;
 const MAX_SELECT = Math.max(...TOURNAMENT_ALLOWED_SIZES);
-
-const toItemKey = (item: WishItemSummary) => `${item.type}-${item.id}`;
 
 // TODO: 토너먼트 제목을 입력받는 화면이 없어 생성 날짜로 기본 제목을 만듦 (디자인 확정 시 교체)
 const createDefaultTournamentTitle = (date = new Date()) =>
@@ -43,6 +43,7 @@ export default function TournamentItemsScreen() {
   });
   const itemsQuery = isAllFolder ? allItemsQuery : folderItemsQuery;
   const items = itemsQuery.data?.pages.flatMap((page) => page.wishitems) ?? [];
+  const getItemImage = useWishItemImage();
 
   const [selected, setSelected] = useState<Map<string, WishItemSummary>>(new Map());
   const createTournament = useCreateTournament();
@@ -52,7 +53,7 @@ export default function TournamentItemsScreen() {
   const canConfirm = isValidTournamentSize(selectedCount) && !createTournament.isPending;
 
   const toggleSelect = (item: WishItemSummary) => {
-    const key = toItemKey(item);
+    const key = toWishItemKey(item);
     setSelected((prev) => {
       const next = new Map(prev);
       if (next.has(key)) {
@@ -69,11 +70,8 @@ export default function TournamentItemsScreen() {
     createTournament.mutate(
       {
         title: createDefaultTournamentTitle(),
-        // TODO: 위시 API의 id는 string, 토너먼트 API의 wishItemId는 number라 변환 (API 타입 통일 필요)
-        wishItems: [...selected.values()].map((item) => ({
-          wishItemId: Number(item.id),
-          type: item.type,
-        })),
+        // 위시 API의 id는 string, 토너먼트 API의 id는 number라 변환
+        items: [...selected.values()].map((item) => ({ id: Number(item.id), type: item.type })),
       },
       {
         onSuccess: ({ id }) =>
@@ -97,7 +95,7 @@ export default function TournamentItemsScreen() {
 
       <FlatList
         data={items}
-        keyExtractor={toItemKey}
+        keyExtractor={toWishItemKey}
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
@@ -111,9 +109,9 @@ export default function TournamentItemsScreen() {
           <WishItemCard
             name={item.name}
             price={item.price}
-            image={item.photoUrl ?? undefined}
+            image={getItemImage(item)}
             selectable
-            selected={selected.has(toItemKey(item))}
+            selected={selected.has(toWishItemKey(item))}
             onPress={() => toggleSelect(item)}
           />
         )}

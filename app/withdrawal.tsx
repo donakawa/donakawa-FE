@@ -1,8 +1,10 @@
+import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
   Keyboard,
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -11,7 +13,7 @@ import {
 } from "react-native";
 
 import { useDeleteAccount, useMe, useVerifyPassword } from "@/api/auth";
-import { useSocialReauth } from "@/api/socialAuth";
+import { useAppleReauth, useSocialReauth } from "@/api/socialAuth";
 import { getApiErrorMessage } from "@/api/types";
 import Header from "@/components/common/Header";
 import SimpleModal from "@/components/common/SimpleModal";
@@ -31,36 +33,43 @@ export default function WithdrawalPage() {
   const verifyPassword = useVerifyPassword();
   const deleteAccount = useDeleteAccount();
   const socialReauth = useSocialReauth();
+  const appleReauth = useAppleReauth();
 
   const loginType: LoginType = me?.hasPassword === false ? "social" : "local";
+  // Apple 재인증은 iOS에서만 가능
   const socialProvider = me?.providers.includes("google")
     ? "google"
     : me?.providers.includes("kakao")
       ? "kakao"
-      : null;
+      : me?.providers.includes("apple") && Platform.OS === "ios"
+        ? "apple"
+        : null;
 
   const [password, setPassword] = useState("");
   const [secure, setSecure] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
 
   const isLocal = loginType === "local";
-  const isPending = verifyPassword.isPending || socialReauth.isPending;
+  const isPending = verifyPassword.isPending || socialReauth.isPending || appleReauth.isPending;
   const isValid = !isPending && (isLocal ? password.length >= 1 : true);
 
   // 재인증 성공 시 5분 이내에 탈퇴 API를 호출해야 함
   const handleSocialAuth = () => {
     if (!socialProvider || isPending) return;
 
-    socialReauth.mutate(socialProvider, {
-      onSuccess: (verified) => {
+    const callbacks = {
+      onSuccess: (verified: boolean) => {
         if (verified) setModalVisible(true);
       },
-      onError: (error) =>
-        Alert.alert(
-          "본인 확인 실패",
-          getApiErrorMessage(error, error instanceof Error ? error.message : undefined),
-        ),
-    });
+      onError: (error: Error) =>
+        Alert.alert("본인 확인 실패", getApiErrorMessage(error, error.message)),
+    };
+
+    if (socialProvider === "apple") {
+      appleReauth.mutate(undefined, callbacks);
+      return;
+    }
+    socialReauth.mutate(socialProvider, callbacks);
   };
 
   const handleConfirm = () => {
@@ -196,20 +205,30 @@ export default function WithdrawalPage() {
                       <Text style={styles.dividerText}>다른 방법으로 인증</Text>
                       <View style={styles.dividerLine} />
                     </View>
-                    <Pressable
-                      style={styles.googleButton}
-                      onPress={handleSocialAuth}
-                      disabled={isPending}
-                    >
-                      {socialProvider === "google" ? (
-                        <GoogleIcon />
-                      ) : (
-                        <KakaoIcon width={24} height={24} />
-                      )}
-                      <Text style={styles.googleText}>
-                        {socialProvider === "google" ? "Google" : "카카오"} 계정으로 인증
-                      </Text>
-                    </Pressable>
+                    {socialProvider === "apple" ? (
+                      <AppleAuthentication.AppleAuthenticationButton
+                        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                        cornerRadius={12}
+                        style={styles.appleButton}
+                        onPress={handleSocialAuth}
+                      />
+                    ) : (
+                      <Pressable
+                        style={styles.googleButton}
+                        onPress={handleSocialAuth}
+                        disabled={isPending}
+                      >
+                        {socialProvider === "google" ? (
+                          <GoogleIcon />
+                        ) : (
+                          <KakaoIcon width={24} height={24} />
+                        )}
+                        <Text style={styles.googleText}>
+                          {socialProvider === "google" ? "Google" : "카카오"} 계정으로 인증
+                        </Text>
+                      </Pressable>
+                    )}
                   </>
                 )}
               </View>

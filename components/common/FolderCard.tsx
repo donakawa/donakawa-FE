@@ -56,7 +56,7 @@ export default function FolderCard({ title, images = [], onPress, onTitleEdit }:
       <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
         <View style={styles.grid}>
           {cells.map((source, i) => (
-            <View key={i} style={[styles.cell, cellStyle(i)]}>
+            <View key={i} style={[styles.cell, styles.placeholder, cellStyle(i)]}>
               {source ? (
                 <Image source={toImageSource(source)} style={[styles.cell, cellStyle(i)]} />
               ) : (

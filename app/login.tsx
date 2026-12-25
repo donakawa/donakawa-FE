@@ -1,5 +1,10 @@
 import { useLogin } from "@/api/auth";
-import { useSocialLogin, type SocialProvider } from "@/api/socialAuth";
+import {
+  isAppleLoginAvailable,
+  useAppleLogin,
+  useSocialLogin,
+  type SocialProvider,
+} from "@/api/socialAuth";
 import { getApiErrorMessage } from "@/api/types";
 import DnkwLogo from "@/assets/images/auth/dnkw-logo.svg";
 import GoogleIcon from "@/assets/images/auth/google.svg";
@@ -8,6 +13,7 @@ import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
 import { loginStyles as styles } from "@/styles/auth/Auth.style";
 import { authButtonStyles as buttonStyles } from "@/styles/auth/Authcomponent.style";
+import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
@@ -18,6 +24,16 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const login = useLogin();
   const socialLogin = useSocialLogin();
+  const appleLogin = useAppleLogin();
+  const [isAppleAvailable, setIsAppleAvailable] = useState(false);
+  const isSocialPending = socialLogin.isPending || appleLogin.isPending;
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    isAppleLoginAvailable()
+      .then(setIsAppleAvailable)
+      .catch(() => setIsAppleAvailable(false));
+  }, []);
 
   // Android는 Custom Tab을 미리 준비해 소셜 로그인 브라우저가 뜨는 시간을 줄임
   useEffect(() => {
@@ -31,17 +47,22 @@ export default function Login() {
 
   const canSubmit = email.trim().length > 0 && password.length > 0 && !login.isPending;
 
+  const socialLoginCallbacks = {
+    onSuccess: (result: { isNewUser: boolean } | null) => {
+      if (result) router.replace(result.isNewUser ? "/socialGoal" : "/(tabs)");
+    },
+    onError: (error: Error) =>
+      Alert.alert("로그인 실패", getApiErrorMessage(error, error.message)),
+  };
+
   const handleSocialLogin = (provider: SocialProvider) => {
-    socialLogin.mutate(provider, {
-      onSuccess: (result) => {
-        if (result) router.replace(result.isNewUser ? "/socialGoal" : "/(tabs)");
-      },
-      onError: (error) =>
-        Alert.alert(
-          "로그인 실패",
-          getApiErrorMessage(error, error instanceof Error ? error.message : undefined),
-        ),
-    });
+    if (isSocialPending) return;
+    socialLogin.mutate(provider, socialLoginCallbacks);
+  };
+
+  const handleAppleLogin = () => {
+    if (isSocialPending) return;
+    appleLogin.mutate(undefined, socialLoginCallbacks);
   };
 
   const handleLogin = () => {
@@ -100,7 +121,7 @@ export default function Login() {
             <TouchableOpacity
               style={[buttonStyles.button, buttonStyles.google]}
               onPress={() => handleSocialLogin("google")}
-              disabled={socialLogin.isPending}
+              disabled={isSocialPending}
             >
               <GoogleIcon width={20} height={20} style={buttonStyles.socialIcon} />
 
@@ -112,12 +133,22 @@ export default function Login() {
             <TouchableOpacity
               style={[buttonStyles.button, buttonStyles.kakao]}
               onPress={() => handleSocialLogin("kakao")}
-              disabled={socialLogin.isPending}
+              disabled={isSocialPending}
             >
               <KakaoIcon width={20} height={20} style={buttonStyles.socialIcon} />
 
               <Text style={buttonStyles.kakaoText}>카카오 로그인</Text>
             </TouchableOpacity>
+
+            {isAppleAvailable && (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={12}
+                style={buttonStyles.apple}
+                onPress={handleAppleLogin}
+              />
+            )}
           </View>
 
           <TouchableOpacity

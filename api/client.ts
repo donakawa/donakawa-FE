@@ -42,7 +42,7 @@ export const setOnAuthExpired = (handler: (() => void) | null) => {
   onAuthExpired = handler;
 };
 
-// 소셜 로그인은 저장된 토큰을 Bearer로, 이메일 로그인은 쿠키로 인증
+// 저장된 토큰이 있으면 Bearer로 인증
 apiClient.interceptors.request.use(async (config) => {
   const accessToken = await tokenStorage.getAccessToken();
   if (accessToken) {
@@ -53,7 +53,6 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
-// TODO: 서버가 body의 refreshToken을 필수로 요구해서 쿠키만 있는 이메일 로그인은 갱신 실패(500). 백엔드 확인 필요
 const requestTokenRefresh = async () => {
   const refreshToken = await tokenStorage.getRefreshToken();
   if (!refreshToken) return apiClient.post(ENDPOINTS.auth.refresh);

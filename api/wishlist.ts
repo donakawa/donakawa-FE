@@ -5,6 +5,8 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import type { ImageSourcePropType } from "react-native";
 
 import { characterKeys } from "@/api/character";
 import { API_BASE_URL, apiClient, refreshSession } from "@/api/client";
@@ -20,14 +22,19 @@ export type PurchaseTimeSlot = "MORNING" | "EVENING" | "NIGHT";
 
 export type CursorParams = { take?: number; cursor?: string };
 
+// 목록 응답에는 이미지 주소가 없어 이미지는 useWishItemImage로 따로 불러옴
 export type WishItemSummary = {
   id: string;
   name: string;
+  brandName: string | null;
   price: number;
-  photoUrl: string | null;
   type: WishItemType;
   status: WishItemStatus;
 };
+
+// 수동 등록(MANUAL)과 링크 등록(AUTO) 아이템은 id가 겹칠 수 있어 type과 함께 구분
+export const toWishItemKey = (item: Pick<WishItemSummary, "id" | "type">) =>
+  `${item.type}-${item.id}`;
 
 export type WishItemListParams = CursorParams & {
   status: WishItemStatus;
@@ -62,10 +69,12 @@ export type CreateWishItemRequest = {
   storeName?: string;
   brandName?: string;
   reason?: string;
-  url?: string;
+  url: string;
   file?: UploadFile;
 };
 export type CreateWishItemResponse = { id: string; createdAt: string };
+
+export type AddFromCacheRequest = { cacheId: string; reason: string };
 
 export type UpdateWishItemRequest = Partial<CreateWishItemRequest>;
 
@@ -123,20 +132,32 @@ const toFormData = (body: Partial<CreateWishItemRequest>) => {
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
+// 목록 API는 take가 필수
+const DEFAULT_TAKE = 20;
+
 export const wishlistApi = {
-  getItems: async (params: WishItemListParams) =>
+  getItems: async ({ take = DEFAULT_TAKE, ...params }: WishItemListParams) =>
     (
       await apiClient.get<ApiSuccess<WishItemListResponse>>(ENDPOINTS.wishlist.items, {
-        params,
+        params: { ...params, take },
       })
     ).data.data,
 
-  createItem: async (body: CreateWishItemRequest) =>
+  // 스토어·브랜드는 필수 필드라 입력하지 않으면 빈 문자열로 보냄
+  createItem: async ({ storeName = "", brandName = "", ...body }: CreateWishItemRequest) =>
     (
       await apiClient.post<ApiSuccess<CreateWishItemResponse>>(
         ENDPOINTS.wishlist.items,
-        toFormData(body),
+        toFormData({ ...body, storeName, brandName }),
         MULTIPART,
+      )
+    ).data.data,
+
+  addFromCache: async (body: AddFromCacheRequest) =>
+    (
+      await apiClient.post<ApiSuccess<CreateWishItemResponse>>(
+        ENDPOINTS.wishlist.itemsFromCache,
+        body,
       )
     ).data.data,
 
@@ -181,10 +202,10 @@ export const wishlistApi = {
       })
     ).data.data,
 
-  getFolders: async (params: CursorParams = {}) =>
+  getFolders: async ({ take = DEFAULT_TAKE, cursor }: CursorParams = {}) =>
     (
       await apiClient.get<ApiSuccess<WishFolderListResponse>>(ENDPOINTS.wishlist.folders, {
-        params,
+        params: { take, cursor },
       })
     ).data.data,
 
@@ -192,11 +213,11 @@ export const wishlistApi = {
     await apiClient.delete(ENDPOINTS.wishlist.folder(folderId));
   },
 
-  getFolderItems: async (folderId: string, params: CursorParams = {}) =>
+  getFolderItems: async (folderId: string, { take = DEFAULT_TAKE, cursor }: CursorParams = {}) =>
     (
       await apiClient.get<ApiSuccess<WishItemListResponse>>(
         ENDPOINTS.wishlist.folderItems(folderId),
-        { params },
+        { params: { take, cursor } },
       )
     ).data.data,
 };
@@ -558,11 +579,50 @@ export const useDeleteWishFolder = () => {
 
 export const useRequestCrawl = () => useMutation({ mutationFn: crawlApi.requestCrawl });
 
-// 크롤링이 끝나면 서버에 위시 아이템이 등록되므로 위시 캐시도 갱신
+// 크롤링은 상품 정보만 캐시에 저장하므로 캐시 id로 위시에 추가해야 목록에 들어감
 export const useCrawlProduct = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (url: string) => crawlApi.crawlProduct(url),
+    mutationFn: async ({ url, reason = "" }: { url: string; reason?: string }) => {
+      const result = await crawlApi.crawlProduct(url);
+      return wishlistApi.addFromCache({ cacheId: result.id, reason });
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wishlistKeys.all }),
   });
+};
+
+// 이미지 API는 인증이 필요해 Image source에 토큰 헤더를 함께 넣음
+export const useWishItemImage = () => {
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    tokenStorage.getAccessToken().then((token) => {
+      if (active) setAccessToken(token ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return useCallback(
+    (item: Pick<WishItemSummary, "id" | "type">): ImageSourcePropType | undefined =>
+      accessToken
+        ? {
+            uri: `${API_BASE_URL}${ENDPOINTS.wishlist.itemImage(item.id)}?type=${item.type}`,
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        : undefined,
+    [accessToken],
+  );
+};
+
+// 폴더 카드 썸네일용 앞쪽 아이템 이미지
+export const useWishPreviewImages = (pages: WishItemListResponse[] = [], limit = 4) => {
+  const getItemImage = useWishItemImage();
+  return pages
+    .flatMap((page) => page.wishitems)
+    .slice(0, limit)
+    .map(getItemImage)
+    .filter((source): source is ImageSourcePropType => !!source);
 };

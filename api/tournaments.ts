@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/api/client";
 import { ENDPOINTS } from "@/api/endpoints";
-import type { ApiSuccess } from "@/api/types";
+import { unwrapApiBody, type ApiBody } from "@/api/types";
 import type { WishItemType } from "@/api/wishlist";
 
 export const TOURNAMENT_ALLOWED_SIZES = [2, 4, 8, 16] as const;
@@ -11,125 +11,89 @@ export type TournamentSize = (typeof TOURNAMENT_ALLOWED_SIZES)[number];
 export const isValidTournamentSize = (count: number): count is TournamentSize =>
   (TOURNAMENT_ALLOWED_SIZES as readonly number[]).includes(count);
 
-export type TournamentStatus = "IN_PROGRESS" | "FINISHED";
+// 토너먼트에 참가한 아이템 (id는 위시 아이템 id가 아니라 토너먼트 아이템 id)
+export type TournamentItem = {
+  id: number;
+  slot: number;
+  type: WishItemType;
+  name: string;
+  price: number;
+  imageUrl: string | null;
+};
 
-export type TournamentWishItemRef = { wishItemId: number; type: WishItemType };
+export type TournamentWishItemRef = { id: number; type: WishItemType };
 
 export type CreateTournamentRequest = {
   title: string;
-  wishItems: TournamentWishItemRef[];
+  items: TournamentWishItemRef[];
 };
 
-export type CreateTournamentResponse = {
-  id: number;
-  title: string;
-  round: number;
-  createdAt: string;
-};
+export type CreateTournamentResponse = { id: number; createdAt: string };
 
 export type TournamentSummary = {
   id: number;
   title: string;
-  round: number;
-  status: TournamentStatus;
-  winnerName: string | null;
+  totalItems: number;
+  isFinished: boolean;
   createdAt: string;
-};
-
-export type TournamentMatchItem = {
-  tournamentItemId: number;
-  name: string;
-  price: number;
-};
-
-export type TournamentMatch = {
-  round: number;
-  matchNumber: number;
-  items: TournamentMatchItem[];
-  winnerId: number | null;
 };
 
 export type TournamentDetail = {
   id: number;
-  title: string;
-  round: number;
-  status: TournamentStatus;
-  rounds: TournamentMatch[];
-  winner: TournamentResultItem | null;
+  totalItems: number;
+  isFinished: boolean;
+  currentRound: number;
+  totalRounds: number;
+  currentMatchIndex: number;
   createdAt: string;
-};
-
-export type TournamentRoundItem = {
-  tournamentItemId: number;
-  wishItemId: number;
-  type: WishItemType;
-  name: string;
-  price: number;
-  imageUrl: string | null;
+  items: TournamentItem[];
 };
 
 export type TournamentRound = {
-  question: string;
   round: number;
-  matchNumber: number;
-  totalMatches: number;
-  items: TournamentRoundItem[];
+  totalRounds: number;
+  matchIndex: number;
+  matchesInRound: number;
+  leftItem: TournamentItem;
+  rightItem: TournamentItem;
 };
 
-export type SelectTournamentItemRequest = { tournamentItemId: number };
+export type SelectTournamentItemRequest = { selectedItemId: number };
 export type SelectTournamentItemResponse = { isFinished: boolean };
 
-export type TournamentResultItem = {
-  wishItemId: number;
-  type: WishItemType;
-  name: string;
-  price: number;
-  imageUrl: string | null;
-};
-
-export type TournamentResult = { item: TournamentResultItem };
+export type TournamentResult = { winner: TournamentItem };
 
 export type DeleteTournamentResponse = { message: string };
 
 export const tournamentsApi = {
   getTournaments: async () =>
-    (await apiClient.get<ApiSuccess<TournamentSummary[]>>(ENDPOINTS.tournaments.root)).data
-      .data,
+    unwrapApiBody((await apiClient.get<ApiBody<TournamentSummary[]>>(ENDPOINTS.tournaments.root)).data),
 
   createTournament: async (body: CreateTournamentRequest) =>
-    (
-      await apiClient.post<ApiSuccess<CreateTournamentResponse>>(
+    unwrapApiBody((await apiClient.post<ApiBody<CreateTournamentResponse>>(
         ENDPOINTS.tournaments.root,
         body,
-      )
-    ).data.data,
+      )).data),
 
   getTournament: async (id: number) =>
-    (await apiClient.get<ApiSuccess<TournamentDetail>>(ENDPOINTS.tournaments.detail(id))).data
-      .data,
+    unwrapApiBody((await apiClient.get<ApiBody<TournamentDetail>>(ENDPOINTS.tournaments.detail(id))).data),
 
   deleteTournament: async (id: number) =>
-    (
-      await apiClient.delete<ApiSuccess<DeleteTournamentResponse>>(
+    unwrapApiBody((await apiClient.delete<ApiBody<DeleteTournamentResponse>>(
         ENDPOINTS.tournaments.detail(id),
-      )
-    ).data.data,
+      )).data),
 
   getRound: async (id: number) =>
-    (await apiClient.get<ApiSuccess<TournamentRound>>(ENDPOINTS.tournaments.round(id))).data
-      .data,
+    unwrapApiBody((await apiClient.get<ApiBody<TournamentRound>>(ENDPOINTS.tournaments.round(id))).data),
 
   selectItem: async ({ id, ...body }: SelectTournamentItemRequest & { id: number }) =>
-    (
-      await apiClient.post<ApiSuccess<SelectTournamentItemResponse>>(
+    unwrapApiBody((await apiClient.post<ApiBody<SelectTournamentItemResponse>>(
         ENDPOINTS.tournaments.select(id),
         body,
-      )
-    ).data.data,
+      )).data),
 
   getResult: async (id: number) =>
-    (await apiClient.get<ApiSuccess<TournamentResult>>(ENDPOINTS.tournaments.result(id))).data
-      .data,
+    unwrapApiBody((await apiClient.get<ApiBody<TournamentResult>>(ENDPOINTS.tournaments.result(id))).data),
 };
 
 export const tournamentsKeys = {

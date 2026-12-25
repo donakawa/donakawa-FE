@@ -73,6 +73,11 @@ kakao: {
   position: "relative",
 },
 
+apple: {
+  width: 317,
+  height: 48,
+},
+
 socialIcon: {
   position: "absolute",
   left: 14,

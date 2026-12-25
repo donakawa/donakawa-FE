@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
@@ -6,7 +7,7 @@ import { authKeys } from "@/api/auth";
 import { API_BASE_URL, apiClient } from "@/api/client";
 import { ENDPOINTS } from "@/api/endpoints";
 import { tokenStorage, type AuthTokens } from "@/api/tokenStorage";
-import type { ApiSuccess } from "@/api/types";
+import { unwrapApiBody, type ApiBody, type ApiSuccess } from "@/api/types";
 
 export type SocialProvider = "google" | "kakao";
 
@@ -42,6 +43,38 @@ const openAuthSession = async (url: string) => {
   const { hostname, path, queryParams } = Linking.parse(result.url);
   return { target: [hostname, path].filter(Boolean).join("/"), params: queryParams ?? {} };
 };
+
+type AppleLoginResponse = AuthTokens & { isNewUser: boolean };
+
+const isAppleCanceled = (error: unknown) =>
+  typeof error === "object" && error !== null && "code" in error && error.code === "ERR_REQUEST_CANCELED";
+
+// 취소 시 null. 이름은 최초 1회만 내려오므로 있을 때만 닉네임으로 전달
+const requestAppleCredential = async (withName: boolean) => {
+  try {
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: withName
+        ? [
+            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+            AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          ]
+        : [],
+    });
+    if (!credential.identityToken) throw new Error("Apple 로그인에 실패했습니다.");
+    return credential;
+  } catch (error) {
+    if (isAppleCanceled(error)) return null;
+    throw error;
+  }
+};
+
+const getAppleNickname = (fullName: AppleAuthentication.AppleAuthenticationFullName | null) => {
+  if (!fullName) return undefined;
+  const name = AppleAuthentication.formatFullName(fullName).replace(/\s+/g, "");
+  return name || undefined;
+};
+
+export const isAppleLoginAvailable = () => AppleAuthentication.isAvailableAsync();
 
 const getAuthUrl = async (path: string) =>
   (await apiClient.get<ApiSuccess<{ url: string }>>(path)).data.data.url;
@@ -93,6 +126,44 @@ export const socialAuthApi = {
     return true;
   },
 };
+
+export const appleAuthApi = {
+  // 취소 시 null
+  login: async () => {
+    const credential = await requestAppleCredential(true);
+    if (!credential) return null;
+
+    await tokenStorage.clear();
+
+    const { data } = await apiClient.post<ApiBody<AppleLoginResponse>>(ENDPOINTS.auth.appleLogin, {
+      identityToken: credential.identityToken,
+      authorizationCode: credential.authorizationCode ?? undefined,
+      nickname: getAppleNickname(credential.fullName),
+    });
+    const { isNewUser, ...tokens } = unwrapApiBody(data);
+    await tokenStorage.setTokens(tokens);
+    return { isNewUser };
+  },
+
+  // 취소 시 false. 성공 시 5분 안에 탈퇴 API를 호출해야 함
+  reauth: async () => {
+    const credential = await requestAppleCredential(false);
+    if (!credential) return false;
+
+    await apiClient.post(ENDPOINTS.auth.appleReauth, { identityToken: credential.identityToken });
+    return true;
+  },
+};
+
+export const useAppleLogin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: appleAuthApi.login,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
+  });
+};
+
+export const useAppleReauth = () => useMutation({ mutationFn: appleAuthApi.reauth });
 
 export const useSocialLogin = () => {
   const queryClient = useQueryClient();

@@ -94,6 +94,11 @@ export default function WishRegisterDirectScreen() {
       showAlert("위시 이유를 입력해주세요.");
       return;
     }
+    // 서버에서 상품 링크가 필수
+    if (!form.link.trim()) {
+      showAlert("상품 링크를 입력해주세요.");
+      return;
+    }
     const price = Number(form.price.replace(/\D/g, ""));
     if (!price) {
       showAlert("가격을 숫자로 입력해주세요.");
@@ -108,7 +113,7 @@ export default function WishRegisterDirectScreen() {
         storeName: optional(form.store),
         brandName: optional(form.brand),
         reason: optional(form.reason),
-        url: optional(form.link),
+        url: form.link.trim(),
         file: imageFile ?? undefined,
       },
       {

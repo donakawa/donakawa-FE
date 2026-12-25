@@ -23,7 +23,7 @@ export type Attendance = {
   rewards: AttendanceReward[];
 };
 
-export type ClaimAttendanceRewardResponse = { rewardCoin: number };
+export type ClaimAttendanceRewardResponse = { totalRewardCoin: number };
 
 export const attendanceApi = {
   getAttendance: async (params?: AttendanceParams) =>

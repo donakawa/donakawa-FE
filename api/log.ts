@@ -48,7 +48,12 @@ export type LogCalendarParams = {
   type: LogCalendarType;
 };
 
-export type LogCalendarItem = { name: string; price: number; shop: string };
+export type LogCalendarItem = {
+  name: string;
+  price: number;
+  shop: string;
+  imageUrl: string | null;
+};
 
 export type LogCalendarDay = {
   date: string;
@@ -67,7 +72,7 @@ export type PastGoal = {
   id: number;
   title: string;
   moneyGoal: number;
-  status: GoalStatus;
+  state: GoalStatus;
   createdAt: string;
   endedAt: string;
 };
@@ -80,7 +85,7 @@ export type LogGoals = {
 export type CreateGoalRequest = {
   title: string;
   moneyGoal: number;
-  current?: number;
+  current: number;
 };
 
 export type CreateGoalResponse = {
@@ -93,7 +98,7 @@ export type CreateGoalResponse = {
   endedAt: string | null;
 };
 
-export type UpdateGoalStatusRequest = { id: number; changeStatusTo: GoalStatus };
+export type UpdateGoalStatusRequest = { id: number; changeStateTo: GoalStatus };
 
 export const logApi = {
   getMain: async () => (await apiClient.get<ApiSuccess<LogMain>>(ENDPOINTS.log.root)).data.data,

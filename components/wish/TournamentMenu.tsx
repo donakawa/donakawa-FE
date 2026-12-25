@@ -21,9 +21,7 @@ export default function TournamentMenu({ visible, onClose }: TournamentMenuProps
       historyTitle="토너먼트 기록"
       historyItems={(tournaments ?? []).map((tournament) => ({
         id: tournament.id,
-        name: tournament.winnerName
-          ? `${tournament.title} · ${tournament.winnerName}`
-          : tournament.title,
+        name: tournament.title,
       }))}
       onDeleteHistory={(id) => deleteTournament.mutateAsync(id)}
       onPressHistory={(id) => {

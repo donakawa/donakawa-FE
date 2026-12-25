@@ -49,7 +49,7 @@ export default function LogPage() {
       return;
     }
     updateGoalStatus.mutate(
-      { id: inProgress.id, changeStatusTo: "STOPPED" },
+      { id: inProgress.id, changeStateTo: "STOPPED" },
       {
         onSuccess: () => setStopModalVisible(false),
         onError: (error) => {
@@ -79,7 +79,7 @@ export default function LogPage() {
       {
         title,
         moneyGoal,
-        current: isCarryOver && rolloverAmount > 0 ? rolloverAmount : undefined,
+        current: isCarryOver && rolloverAmount > 0 ? rolloverAmount : 0,
       },
       {
         onSuccess: () => {
@@ -139,7 +139,7 @@ export default function LogPage() {
                     title={goal.title}
                     amount={goal.moneyGoal.toLocaleString()}
                     finishedAt={formatYearMonth(goal.endedAt)}
-                    isStopped={goal.status === "STOPPED"}
+                    isStopped={goal.state === "STOPPED"}
                   />
                 ))}
               </View>

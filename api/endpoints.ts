@@ -16,6 +16,8 @@ export const ENDPOINTS = {
     oauthToken: "/auth/oauth/token",
     googleReauth: "/auth/google/reauth",
     kakaoReauth: "/auth/kakao/reauth",
+    appleLogin: "/auth/apple/login",
+    appleReauth: "/auth/apple/reauth",
     me: "/auth/me",
     nicknameDuplicate: "/auth/nickname/duplicate",
     nickname: "/auth/profile/nickname",
@@ -58,6 +60,8 @@ export const ENDPOINTS = {
   wishlist: {
     items: "/wishlist/items",
     item: (itemId: Id) => `/wishlist/items/${itemId}`,
+    itemImage: (itemId: Id) => `/wishlist/items/${itemId}/image`,
+    itemsFromCache: "/wishlist/items/from-cache",
     itemReason: (itemId: Id) => `/wishlist/items/${itemId}/reason`,
     itemFolder: (itemId: Id) => `/wishlist/items/${itemId}/folder`,
     itemBuy: (itemId: Id) => `/wishlist/items/${itemId}/buy`,

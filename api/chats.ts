@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/api/client";
 import { ENDPOINTS } from "@/api/endpoints";
-import type { ApiSuccess } from "@/api/types";
+import { unwrapApiBody, type ApiBody } from "@/api/types";
 
 export type ChatType = "AUTO" | "MANUAL";
 
@@ -58,46 +58,37 @@ export type ChatResult = { decision: ChatDecision; message: string };
 
 export const chatsApi = {
   getChats: async () =>
-    (await apiClient.get<ApiSuccess<ChatSummary[]>>(ENDPOINTS.chats.root)).data
-      .data,
+    unwrapApiBody((await apiClient.get<ApiBody<ChatSummary[]>>(ENDPOINTS.chats.root)).data),
 
   createChat: async (body: CreateChatRequest) =>
-    (
-      await apiClient.post<ApiSuccess<CreateChatResponse>>(
+    unwrapApiBody((await apiClient.post<ApiBody<CreateChatResponse>>(
         ENDPOINTS.chats.root,
         body,
-      )
-    ).data.data,
+      )).data),
 
   getChat: async (id: number) =>
-    (await apiClient.get<ApiSuccess<ChatDetail>>(ENDPOINTS.chats.detail(id)))
-      .data.data,
+    unwrapApiBody((await apiClient.get<ApiBody<ChatDetail>>(ENDPOINTS.chats.detail(id))).data),
 
   deleteChat: async (id: number) => {
     await apiClient.delete(ENDPOINTS.chats.detail(id));
   },
 
   getQuestion: async (id: number) =>
-    (
-      await apiClient.get<ApiSuccess<ChatQuestionResponse>>(
+    unwrapApiBody((await apiClient.get<ApiBody<ChatQuestionResponse>>(
         ENDPOINTS.chats.question(id),
-      )
-    ).data.data,
+      )).data),
 
   selectOption: async ({
     id,
     ...body
   }: SelectChatOptionRequest & { id: number }) =>
-    (
-      await apiClient.post<ApiSuccess<SelectChatOptionResponse>>(
+    unwrapApiBody((await apiClient.post<ApiBody<SelectChatOptionResponse>>(
         ENDPOINTS.chats.select(id),
         body,
-      )
-    ).data.data,
+      )).data),
 
   getResult: async (id: number) =>
-    (await apiClient.get<ApiSuccess<ChatResult>>(ENDPOINTS.chats.result(id)))
-      .data.data,
+    unwrapApiBody((await apiClient.get<ApiBody<ChatResult>>(ENDPOINTS.chats.result(id))).data),
 };
 
 export const chatsKeys = {

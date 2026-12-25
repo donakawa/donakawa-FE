@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "donakawa-FE",
+    "name": "도나카와",
     "slug": "donakawa",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,21 +9,22 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.donakawaFE",
+      "bundleIdentifier": "com.donakawa.donakawa",
+      "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": ["ko"]
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#F1F5DA",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.donakawaFE",
-      "permissions": [
+      "package": "com.donakawa.donakawa",
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -36,23 +37,24 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#FBF9F5",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#FBF9F5"
           }
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "위시 상품 이미지를 등록하기 위해 사진 보관함 접근 권한이 필요합니다."
+          "photosPermission": "위시 상품 이미지를 등록하기 위해 사진 보관함 접근 권한이 필요합니다.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-apple-authentication",
+      "./plugins/withR8AfterNativeBuild"
     ],
     "experiments": {
       "typedRoutes": true,

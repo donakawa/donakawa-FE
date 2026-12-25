@@ -31,8 +31,7 @@ export default function WishRegisterLinkScreen() {
 
   const handleSubmit = () => {
     if (!canSubmit) return;
-    crawlProduct.mutate(extractUrl(url), {
-      // 크롤링 결과의 id가 등록된 위시 아이템 id
+    crawlProduct.mutate({ url: extractUrl(url) }, {
       onSuccess: ({ id }) => {
         if (!folderId || folderId === ALL_FOLDER_ID) {
           router.back();

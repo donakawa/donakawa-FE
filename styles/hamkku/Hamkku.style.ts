@@ -160,6 +160,16 @@ export const hamkkuStyles = StyleSheet.create({
     paddingHorizontal: 29,
     paddingBottom: 120,
   },
+  itemListMessage: {
+    alignItems: "center",
+    paddingVertical: 40,
+    gap: 6,
+  },
+  itemListMessageText: {
+    fontSize: 13,
+    color: "#919692",
+    textAlign: "center",
+  },
   itemGrid: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -9,15 +9,14 @@ import {
 } from "date-fns";
 import { useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const WEEK_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -66,6 +65,7 @@ export default function CalendarModal({
   onConfirm,
 }: CalendarModalProps) {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const [today] = useState(() => normalizeDate(new Date()));
 
   const [year, setYear] = useState(today.getFullYear());
@@ -125,12 +125,11 @@ export default function CalendarModal({
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      <View
         style={[
           styles.screen,
           {
-            paddingBottom: insets.bottom + 24,
+            paddingBottom: (keyboardHeight || insets.bottom) + 24,
           },
         ]}
       >
@@ -287,7 +286,7 @@ export default function CalendarModal({
             <Text style={styles.confirmText}>확인</Text>
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
